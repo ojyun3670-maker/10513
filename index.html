@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>かなマスター</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans KR', 'Noto Sans JP', 'sans-serif'],
+                        jp: ['Noto Sans JP', 'sans-serif'],
+                    },
+                    colors: {
+                        sakura: {
+                            50: '#FFF1F5',
+                            100: '#FFE4EC',
+                            200: '#FECDD9',
+                            300: '#FDA4BA',
+                            400: '#FB7195',
+                            500: '#F43F6E',
+                            600: '#E11D52',
+                        },
+                        indigojp: {
+                            50: '#EEF2FF',
+                            100: '#E0E7FF',
+                            500: '#4F46E5',
+                            600: '#4338CA',
+                            700: '#3730A3',
+                            800: '#312E81',
+                            900: '#1E1B4B',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FFFBF7;
+            background-image: radial-gradient(#FECDD9 0.75px, transparent 0.75px);
+            background-size: 24px 24px;
+            color: #1E1B4B;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        html.dark body {
+            background-color: #0F172A;
+            background-image: radial-gradient(#334155 0.75px, transparent 0.75px);
+            color: #F8FAFC;
+        }
+        @keyframes popSuccess {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.12); color: #F43F6E; }
+            100% { transform: scale(1); }
+        }
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 110, 0.5); }
+            50% { box-shadow: 0 0 0 6px rgba(244, 63, 110, 0); }
+        }
+        @keyframes shockShake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); filter: brightness(1); }
+            15% { transform: translate(-8px, -4px) rotate(-4deg); filter: brightness(2.5) contrast(1.8); }
+            30% { transform: translate(8px, 3px) rotate(4deg); filter: brightness(0.6) invert(0.9); }
+            45% { transform: translate(-6px, 2px) rotate(-3deg); filter: brightness(2.8); }
+            60% { transform: translate(6px, -3px) rotate(3deg); filter: brightness(0.7) invert(0.9); }
+            75% { transform: translate(-4px, 0) rotate(-2deg); filter: brightness(2.2); }
+        }
+        @keyframes boltFlash {
+            0% { opacity: 0; }
+            15% { opacity: 1; }
+            30% { opacity: 0.2; }
+            50% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        .animate-pop { animation: popSuccess 0.25s ease-out; }
+        .animate-shake { animation: shakeError 0.28s ease-in-out; }
+        .animate-shock { animation: shockShake 0.55s ease-in-out; }
+        .animate-bolt { animation: boltFlash 0.45s ease-out forwards; }
+        .v-key { transition: all 0.08s ease; user-select: none; }
+        .v-key-active {
+            background-color: #F43F6E !important;
+            color: white !important;
+            border-color: #E11D52 !important;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(244, 63, 110, 0.45);
+            animation: pulseGlow 1.2s infinite;
+        }
+        .v-key:active { transform: translateY(2px); }
+        .flick-popup { position: fixed; z-index: 50; pointer-events: none; filter: drop-shadow(0 6px 12px rgba(30,27,75,0.25)); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: #FDA4BA; border-radius: 9999px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-sakura-200 dark:border-slate-700 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-5xl mx-auto px-3 sm:px-5 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <!-- Title (Japanese only) -->
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sakura-400 to-sakura-600 text-white flex items-center justify-center font-jp font-black text-xl shadow-md">
+                        あ
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-jp font-black tracking-tight text-indigojp-900 dark:text-white leading-none">
+                        かなマスター
+                    </h1>
+                </div>
+
+                <!-- Controls -->
+                <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                    <!-- Language Selector -->
+                    <select id="lang-select" onchange="setLanguage(this.value)" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-sakura-400">
+                        <option value="ko">🇰🇷 한국어</option>
+                        <option value="en">🇺🇸 English</option>
+                        <option value="ja">🇯🇵 日本語</option>
+                        <option value="zh">🇨🇳 中文</option>
+                    </select>
+
+                    <!-- Input Mode Toggle -->
+                    <div class="bg-indigojp-50 dark:bg-slate-800 p-1 rounded-xl flex items-center border border-indigojp-100 dark:border-slate-700">
+                        <button id="mode-romaji-btn" onclick="setInputMode('romaji')" class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all bg-indigojp-600 text-white shadow-sm">
+                            ⌨️ 로마자
+                        </button>
+                        <button id="mode-flick-btn" onclick="setInputMode('flick')" class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all text-indigojp-700 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700">
+                            📱 12키 플릭
+                        </button>
+                    </div>
+
+                    <!-- Dark Mode Toggle -->
+                    <button onclick="toggleDarkMode()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 border border-slate-200 dark:border-slate-700 transition-all">
+                        <span id="theme-icon" class="text-base leading-none">🌙</span>
+                    </button>
+
+                    <!-- Sound Toggle -->
+                    <button onclick="toggleSound()" class="p-2 rounded-xl bg-sakura-50 dark:bg-slate-800 hover:bg-sakura-100 dark:hover:bg-slate-700 text-sakura-600 border border-sakura-200 dark:border-slate-700 transition-all">
+                        <span id="sound-icon" class="text-base leading-none">🔊</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4 Tabs -->
+            <nav class="flex gap-1.5 sm:gap-2 mt-3 overflow-x-auto pb-1">
+                <button data-tab="basic" onclick="switchTab('basic')" class="tab-btn flex-1 min-w-[96px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all bg-sakura-500 text-white shadow-sm">
+                    1. 기초 연습
+                </button>
+                <button data-tab="word" onclick="switchTab('word')" class="tab-btn flex-1 min-w-[96px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-sakura-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700">
+                    2. 단어 타이핑
+                </button>
+                <button data-tab="rain" onclick="switchTab('rain')" class="tab-btn flex-1 min-w-[104px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-sakura-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700">
+                    3. 번개 피하기
+                </button>
+                <button data-tab="quiz" onclick="switchTab('quiz')" class="tab-btn flex-1 min-w-[96px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-sakura-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700">
+                    4. 장문 연습
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-5 flex flex-col gap-4">
+
+        <!-- TAB 1: BASIC PRACTICE -->
+        <section id="tab-basic" class="tab-panel flex flex-col gap-4">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm border border-sakura-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl">
+                    <button id="script-hira-btn" onclick="setScriptType('hira')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-indigojp-700 dark:text-white shadow-sm">
+                        히라가나 (あ)
+                    </button>
+                    <button id="script-kata-btn" onclick="setScriptType('kata')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-indigojp-700">
+                        가타카나 (ア)
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                    <label id="row-select-label" for="row-select" class="text-xs font-bold text-slate-500 dark:text-slate-400">연습 범위:</label>
+                    <select id="row-select" onchange="changeBasicRow(this.value)" class="bg-sakura-50 dark:bg-slate-900 border border-sakura-200 dark:border-slate-600 text-indigojp-900 dark:text-white text-xs font-bold rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-sakura-400">
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-3 text-xs sm:text-sm font-bold">
+                    <div class="bg-indigojp-50 dark:bg-indigojp-900/50 text-indigojp-700 dark:text-indigojp-200 px-3 py-1.5 rounded-xl">
+                        <span id="basic-combo-label">콤보</span> <span id="basic-combo" class="text-sakura-500 text-base ml-1">0</span>
+                    </div>
+                    <div class="bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 px-3 py-1.5 rounded-xl">
+                        <span id="basic-acc-label">정확도</span> <span id="basic-acc" class="text-base ml-1">100</span>%
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 sm:p-8 shadow-md border border-sakura-100 dark:border-slate-700 flex flex-col items-center justify-center relative">
+                <div class="absolute top-3 right-3">
+                    <button id="basic-listen-btn" onclick="speakCurrentBasic()" class="flex items-center gap-1.5 bg-indigojp-50 dark:bg-slate-700 hover:bg-indigojp-100 dark:hover:bg-slate-600 text-indigojp-700 dark:text-white px-3 py-2 rounded-xl text-xs font-bold border border-indigojp-100 dark:border-slate-600">
+                        🔊 발음 듣기
+                    </button>
+                </div>
+
+                <div id="basic-current-label" class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">현재 연습 글자</div>
+                <div id="basic-char" class="font-jp text-7xl sm:text-8xl font-black text-indigojp-900 dark:text-white my-2 select-none">あ</div>
+
+                <div class="flex flex-wrap items-center justify-center gap-2 mt-2">
+                    <span class="bg-sakura-50 dark:bg-sakura-500/20 border border-sakura-200 dark:border-sakura-500/30 text-sakura-600 dark:text-sakura-300 px-3.5 py-1.5 rounded-full text-sm sm:text-base font-extrabold">
+                        <span id="basic-romaji-label">로마자</span>: <span id="basic-romaji">a</span>
+                    </span>
+                    <span class="bg-indigojp-50 dark:bg-indigojp-500/20 border border-indigojp-200 dark:border-indigojp-500/30 text-indigojp-700 dark:text-indigojp-200 px-3.5 py-1.5 rounded-full text-sm sm:text-base font-extrabold">
+                        <span id="basic-pron-label">발음</span>: <span id="basic-kor">아</span>
+                    </span>
+                </div>
+
+                <div class="mt-5 flex flex-col items-center w-full max-w-xs">
+                    <div id="basic-buffer-display" class="w-full h-12 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dashed border-slate-300 dark:border-slate-600 flex items-center justify-center text-2xl font-mono font-bold text-indigojp-700 dark:text-sakura-300 tracking-widest"></div>
+                    <p id="basic-hint" class="text-xs text-slate-500 dark:text-slate-400 mt-2 text-center">
+                        키보드를 누르거나 아래 가상 자판을 클릭하세요.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: WORD TYPING -->
+        <section id="tab-word" class="tab-panel hidden flex flex-col gap-3">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-2.5 sm:p-3 shadow-sm border border-sakura-100 dark:border-slate-700">
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1" id="word-category-chips"></div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-3 shadow-sm border border-sakura-100 dark:border-slate-700 grid grid-cols-2 sm:grid-cols-5 gap-2 text-center items-center">
+                <div class="bg-indigojp-50 dark:bg-indigojp-900/40 rounded-xl p-2">
+                    <div id="word-combo-label" class="text-[11px] font-bold text-indigojp-500 dark:text-indigojp-300">콤보</div>
+                    <div id="word-combo" class="text-lg font-black text-indigojp-900 dark:text-white">0</div>
+                </div>
+                <div class="bg-emerald-50 dark:bg-emerald-900/40 rounded-xl p-2">
+                    <div id="word-acc-label" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-300">정확도</div>
+                    <div id="word-acc" class="text-lg font-black text-emerald-700 dark:text-emerald-200">100%</div>
+                </div>
+                <div class="bg-amber-50 dark:bg-amber-900/40 rounded-xl p-2">
+                    <div id="word-done-label" class="text-[11px] font-bold text-amber-600 dark:text-amber-300">완료 단어</div>
+                    <div id="word-done-count" class="text-lg font-black text-amber-700 dark:text-amber-200">0</div>
+                </div>
+                <div class="bg-sakura-50 dark:bg-sakura-500/20 rounded-xl p-2">
+                    <div id="word-cpm-label" class="text-[11px] font-bold text-sakura-500 dark:text-sakura-300">타수 (CPM)</div>
+                    <div id="word-cpm" class="text-lg font-black text-sakura-600 dark:text-sakura-200">0</div>
+                </div>
+                <div class="col-span-2 sm:col-span-1 flex items-center justify-center">
+                    <button id="romaji-guide-toggle" onclick="toggleRomajiGuide()" class="w-full py-2.5 px-3 rounded-xl text-xs font-bold border transition-all bg-indigojp-600 text-white border-indigojp-600 shadow-sm">
+                        로마자 가이드: ON
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 sm:p-8 shadow-md border border-sakura-100 dark:border-slate-700 flex flex-col items-center relative">
+                <div class="absolute top-3 left-3">
+                    <span id="word-category-badge" class="text-[11px] font-bold bg-indigojp-50 dark:bg-slate-700 text-indigojp-700 dark:text-indigojp-200 px-2.5 py-1 rounded-full">인사·기초</span>
+                </div>
+                <button id="word-listen-btn" onclick="speakCurrentWord()" class="absolute top-3 right-3 bg-indigojp-50 dark:bg-slate-700 hover:bg-indigojp-100 dark:hover:bg-slate-600 text-indigojp-700 dark:text-white px-3 py-1.5 rounded-xl text-xs font-bold border border-indigojp-100 dark:border-slate-600">
+                    🔊 듣기
+                </button>
+
+                <div id="word-meaning" class="mt-4 text-sm sm:text-base font-bold text-sakura-600 dark:text-sakura-300 bg-sakura-50 dark:bg-sakura-500/20 px-4 py-1 rounded-full mb-2">안녕하세요</div>
+                <div id="word-kanji-display" class="font-jp text-lg sm:text-2xl font-bold text-slate-400 min-h-[28px]">今日は</div>
+                <div id="word-kana-display" class="font-jp text-4xl sm:text-6xl font-black text-indigojp-900 dark:text-white tracking-wide my-1 text-center">こんにちは</div>
+                <div id="word-romaji-display" class="font-mono text-lg sm:text-2xl font-bold tracking-widest text-slate-400 mb-2 text-center min-h-[32px]">konnichiha</div>
+                <div id="word-buffer-display" class="mt-2 w-full max-w-sm h-11 rounded-xl bg-slate-50 dark:bg-slate-900 border-2 border-dashed border-slate-300 dark:border-slate-600 flex items-center justify-center text-xl font-mono font-bold text-sakura-600 dark:text-sakura-300"></div>
+                <div id="word-queue-info" class="mt-2 text-[11px] text-slate-400">남은 단어: <span id="word-queue-remain">0</span></div>
+            </div>
+        </section>
+
+        <!-- TAB 3: LIGHTNING DODGE GAME -->
+        <section id="tab-rain" class="tab-panel hidden flex flex-col gap-3">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-3 shadow-sm border border-sakura-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-3 flex-wrap">
+                    <div id="rain-lives" class="text-lg tracking-wider">❤️❤️❤️</div>
+                    <div class="text-xs sm:text-sm font-bold text-indigojp-800 dark:text-white">
+                        <span id="rain-score-label">점수</span>: <span id="rain-score" class="text-sakura-600 dark:text-sakura-400 text-base">0</span>
+                    </div>
+                    <div class="text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                        <span id="rain-dodge-label">회피</span>: <span id="rain-dodge-count">0</span>
+                    </div>
+                    <div class="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400">
+                        <span id="rain-hs-label">최고</span>: <span id="rain-highscore" class="text-indigojp-700 dark:text-indigojp-300">0</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="rain-diff" class="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-white text-xs font-bold rounded-lg px-2 py-1.5 border border-slate-200 dark:border-slate-600">
+                    </select>
+                    <button id="rain-start-btn" onclick="startRainGame()" class="bg-sakura-500 hover:bg-sakura-600 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg shadow-sm">
+                        시작
+                    </button>
+                </div>
+            </div>
+
+            <!-- Storm Arena -->
+            <div id="rain-arena" class="relative w-full h-72 sm:h-80 bg-gradient-to-b from-slate-950 via-indigojp-900 to-slate-800 rounded-3xl overflow-hidden shadow-inner border-2 border-indigojp-700">
+                <!-- Clouds -->
+                <div class="absolute top-2 left-6 text-5xl opacity-80 select-none">⛈️</div>
+                <div class="absolute top-1 right-8 text-5xl opacity-75 select-none">☁️</div>
+
+                <!-- Target Word Card -->
+                <div id="rain-word-box" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-white/95 dark:bg-slate-900/95 px-5 py-2.5 rounded-2xl shadow-xl border-2 border-amber-400 text-center min-w-[200px]">
+                    <div id="rain-word-meaning" class="text-xs font-bold text-sakura-500">사과</div>
+                    <div id="rain-word-kana" class="font-jp text-2xl sm:text-3xl font-black text-indigojp-900 dark:text-white">りんご</div>
+                    <div id="rain-word-romaji" class="font-mono text-xs sm:text-sm font-bold text-slate-500">ringo</div>
+                    <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mt-2">
+                        <div id="rain-gauge" class="h-full bg-gradient-to-r from-amber-400 to-red-500 transition-all duration-75" style="width: 100%"></div>
+                    </div>
+                </div>
+
+                <!-- Lightning Bolt SVG -->
+                <svg id="rain-bolt" class="hidden absolute top-14 left-1/2 -translate-x-1/2 w-24 h-52 z-10 pointer-events-none" viewBox="0 0 100 220">
+                    <polygon points="55,0 25,95 52,95 15,220 82,82 52,82" fill="#FDE047" stroke="#FFFFFF" stroke-width="4" />
+                </svg>
+
+                <!-- Feedback Badge -->
+                <div id="rain-feedback" class="hidden absolute top-32 left-1/2 -translate-x-1/2 z-20 font-black text-2xl sm:text-3xl px-4 py-1 rounded-full shadow-lg"></div>
+
+                <!-- Character SVG -->
+                <div id="rain-char" class="absolute bottom-4 left-1/2 -translate-x-1/2 transition-transform duration-200 z-10 flex flex-col items-center">
+                    <svg width="76" height="86" viewBox="0 0 80 90">
+                        <!-- Body -->
+                        <rect x="26" y="48" width="28" height="28" rx="10" fill="#4F46E5" />
+                        <!-- Head -->
+                        <circle cx="40" cy="30" r="20" fill="#FFE4D6" stroke="#1E1B4B" stroke-width="2.5" />
+                        <!-- Hair -->
+                        <path id="char-hair" d="M20 26 Q40 4 60 26 Q50 18 40 20 Q30 18 20 26 Z" fill="#1E1B4B" />
+                        <!-- Eyes -->
+                        <g id="char-eyes-normal">
+                            <circle cx="33" cy="30" r="2.8" fill="#1E1B4B" />
+                            <circle cx="47" cy="30" r="2.8" fill="#1E1B4B" />
+                            <path d="M35 38 Q40 42 45 38" stroke="#E11D52" stroke-width="2.2" fill="none" stroke-linecap="round" />
+                        </g>
+                        <!-- Shocked Eyes -->
+                        <g id="char-eyes-shock" class="hidden">
+                            <path d="M30 27 L36 33 M36 27 L30 33" stroke="#1E1B4B" stroke-width="2.5" />
+                            <path d="M44 27 L50 33 M50 27 L44 33" stroke="#1E1B4B" stroke-width="2.5" />
+                            <circle cx="40" cy="40" r="3.5" fill="#1E1B4B" />
+                        </g>
+                        <!-- Legs -->
+                        <rect x="30" y="74" width="7" height="12" rx="3" fill="#1E1B4B" />
+                        <rect x="43" y="74" width="7" height="12" rx="3" fill="#1E1B4B" />
+                    </svg>
+                </div>
+
+                <!-- Ground -->
+                <div class="absolute bottom-0 inset-x-0 h-3 bg-gradient-to-r from-emerald-700 via-emerald-600 to-emerald-700"></div>
+
+                <!-- Overlay -->
+                <div id="rain-overlay" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm z-30 flex flex-col items-center justify-center p-4 text-center text-white">
+                    <div class="text-4xl mb-2">⚡</div>
+                    <h2 id="rain-overlay-title" class="text-xl sm:text-2xl font-black mb-1">번개 피하기 게임</h2>
+                    <p id="rain-overlay-desc" class="text-xs sm:text-sm text-indigojp-100 mb-4 max-w-md">
+                        제한 시간 안에 단어를 입력하면 캐릭터가 번개를 피합니다! 못 쓰면 감전됩니다!
+                    </p>
+                    <button id="rain-overlay-btn" onclick="startRainGame()" class="bg-amber-400 hover:bg-amber-500 text-slate-900 font-black px-6 py-2.5 rounded-xl shadow-lg transition-transform active:scale-95">
+                        게임 시작
+                    </button>
+                </div>
+            </div>
+
+            <!-- Input Buffer -->
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-2.5 shadow-sm border border-sakura-200 dark:border-slate-700 flex items-center justify-between gap-3">
+                <span id="rain-input-label" class="text-xs font-bold text-slate-400 pl-2">입력창:</span>
+                <div id="rain-buffer-display" class="flex-1 text-center font-mono text-xl font-black text-indigojp-900 dark:text-white min-h-[28px] tracking-widest"></div>
+                <button id="rain-clear-btn" onclick="clearBuffer()" class="text-xs font-bold bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-600 dark:text-slate-200 px-3 py-1.5 rounded-lg">
+                    지우기
+                </button>
+            </div>
+        </section>
+
+        <!-- TAB 4: LONG SENTENCE PRACTICE -->
+        <section id="tab-quiz" class="tab-panel hidden flex flex-col gap-3">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-3 shadow-sm border border-sakura-100 dark:border-slate-700 grid grid-cols-2 sm:grid-cols-5 gap-2 text-center items-center">
+                <div class="bg-indigojp-50 dark:bg-indigojp-900/40 rounded-xl p-2">
+                    <div id="sent-done-label" class="text-[11px] font-bold text-indigojp-500 dark:text-indigojp-300">완료 문장</div>
+                    <div id="sent-done-count" class="text-lg font-black text-indigojp-900 dark:text-white">0</div>
+                </div>
+                <div class="bg-emerald-50 dark:bg-emerald-900/40 rounded-xl p-2">
+                    <div id="sent-acc-label" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-300">정확도</div>
+                    <div id="sent-acc" class="text-lg font-black text-emerald-700 dark:text-emerald-200">100%</div>
+                </div>
+                <div class="bg-amber-50 dark:bg-amber-900/40 rounded-xl p-2">
+                    <div id="sent-progress-label" class="text-[11px] font-bold text-amber-600 dark:text-amber-300">진행률</div>
+                    <div id="sent-progress" class="text-lg font-black text-amber-700 dark:text-amber-200">0%</div>
+                </div>
+                <div class="bg-sakura-50 dark:bg-sakura-500/20 rounded-xl p-2">
+                    <div id="sent-cpm-label" class="text-[11px] font-bold text-sakura-500 dark:text-sakura-300">타수 (CPM)</div>
+                    <div id="sent-cpm" class="text-lg font-black text-sakura-600 dark:text-sakura-200">0</div>
+                </div>
+                <div class="col-span-2 sm:col-span-1 flex items-center justify-center">
+                    <button id="sent-guide-toggle" onclick="toggleSentGuide()" class="w-full py-2.5 px-2.5 rounded-xl text-xs font-bold border transition-all bg-indigojp-600 text-white border-indigojp-600 shadow-sm">
+                        로마자 가이드: ON
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 sm:p-8 shadow-md border border-sakura-100 dark:border-slate-700 flex flex-col items-center relative">
+                <div class="absolute top-3 left-3">
+                    <span id="sent-index-badge" class="text-[11px] font-bold bg-indigojp-50 dark:bg-slate-700 text-indigojp-700 dark:text-indigojp-200 px-2.5 py-1 rounded-full">1 / 12</span>
+                </div>
+                <div class="absolute top-3 right-3 flex items-center gap-1.5">
+                    <button id="sent-listen-btn" onclick="speakCurrentSentence()" class="bg-indigojp-50 dark:bg-slate-700 hover:bg-indigojp-100 dark:hover:bg-slate-600 text-indigojp-700 dark:text-white px-3 py-1.5 rounded-xl text-xs font-bold border border-indigojp-100 dark:border-slate-600">
+                        🔊 듣기
+                    </button>
+                    <button id="sent-skip-btn" onclick="nextSentence()" class="bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-600">
+                        다음 →
+                    </button>
+                </div>
+
+                <div id="sent-meaning" class="mt-6 text-sm sm:text-base font-bold text-sakura-600 dark:text-sakura-300 bg-sakura-50 dark:bg-sakura-500/20 px-4 py-1.5 rounded-full mb-3 text-center"></div>
+                <div id="sent-kanji-display" class="font-jp text-lg sm:text-2xl font-bold text-slate-400 text-center min-h-[28px] mb-1"></div>
+                <div id="sent-kana-display" class="font-jp text-2xl sm:text-4xl font-black text-indigojp-900 dark:text-white tracking-wide my-1 text-center leading-relaxed break-all"></div>
+                <div id="sent-romaji-display" class="font-mono text-sm sm:text-lg font-bold tracking-wider text-slate-400 my-2 text-center break-all min-h-[28px]"></div>
+
+                <div class="w-full max-w-lg h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden mt-1 mb-3">
+                    <div id="sent-progress-bar" class="h-full bg-gradient-to-r from-indigojp-500 to-sakura-500 transition-all duration-100" style="width: 0%"></div>
+                </div>
+
+                <div id="quiz-buffer-display" class="w-full max-w-lg min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border-2 border-dashed border-slate-300 dark:border-slate-600 flex items-center justify-center text-base sm:text-lg font-mono font-bold text-sakura-600 dark:text-sakura-300 break-all text-center"></div>
+            </div>
+        </section>
+
+        <!-- SHARED VIRTUAL KEYBOARD -->
+        <section class="bg-white/95 dark:bg-slate-800/95 rounded-3xl p-3 sm:p-4 shadow-md border border-slate-200 dark:border-slate-700 mt-auto">
+            <div id="virtual-qwerty" class="flex flex-col gap-1.5 sm:gap-2 select-none"></div>
+            <div id="virtual-flick" class="hidden max-w-md mx-auto select-none">
+                <div id="flick-hint" class="text-center text-[11px] text-slate-500 dark:text-slate-400 mb-2 font-medium">
+                    💡 버튼을 누른 채 상하좌우로 밀거나(플릭), 탭하여 문자를 입력하세요!
+                </div>
+                <div id="flick-grid" class="grid grid-cols-3 gap-2"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Flick Popup -->
+    <div id="flick-popup" class="flick-popup hidden inset-0">
+        <div id="flick-popup-inner" class="relative w-36 h-36">
+            <div data-dir="up" class="absolute top-0 left-1/2 -translate-x-1/2 w-11 h-11 rounded-xl bg-white border-2 border-sakura-400 text-indigojp-900 font-jp font-black text-xl flex items-center justify-center shadow-lg">う</div>
+            <div data-dir="left" class="absolute left-0 top-1/2 -translate-y-1/2 w-11 h-11 rounded-xl bg-white border-2 border-sakura-400 text-indigojp-900 font-jp font-black text-xl flex items-center justify-center shadow-lg">い</div>
+            <div data-dir="center" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-xl bg-sakura-500 text-white font-jp font-black text-xl flex items-center justify-center shadow-lg">あ</div>
+            <div data-dir="right" class="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 rounded-xl bg-white border-2 border-sakura-400 text-indigojp-900 font-jp font-black text-xl flex items-center justify-center shadow-lg">え</div>
+            <div data-dir="down" class="absolute bottom-0 left-1/2 -translate-x-1/2 w-11 h-11 rounded-xl bg-white border-2 border-sakura-400 text-indigojp-900 font-jp font-black text-xl flex items-center justify-center shadow-lg">お</div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. I18N (한국어, English, 日本語, 中文)
+        ========================================================= */
+        const I18N = {
+            ko: {
+                romajiBtn: '⌨️ 로마자', flickBtn: '📱 12키 플릭',
+                tabBasic: '1. 기초 연습', tabWord: '2. 단어 타이핑', tabRain: '3. 번개 피하기', tabQuiz: '4. 장문 연습',
+                hira: '히라가나 (あ)', kata: '가타카나 (ア)', rowLabel: '연습 범위:',
+                rowAll: '전체 글자 (46자)',
+                combo: '콤보', acc: '정확도', doneWord: '완료 단어', cpm: '타수 (CPM)',
+                listen: '발음 듣기', listenShort: '듣기',
+                currentChar: '현재 연습 글자', romaji: '로마자', pron: '발음',
+                basicHint: '키보드를 누르거나 아래 가상 자판을 클릭하세요.',
+                guideOn: '로마자 가이드: ON', guideOff: '로마자 가이드: OFF', guideHidden: '가이드 숨김',
+                remainWords: '남은 단어',
+                score: '점수', dodge: '회피', best: '최고', start: '시작', startGame: '게임 시작',
+                diffEasy: '초급', diffNormal: '중급', diffHard: '고급',
+                rainTitle: '번개 피하기 게임', rainDesc: '제한 시간 안에 단어를 입력하면 캐릭터가 번개를 피합니다! 못 쓰면 감전됩니다!',
+                rainSafe: '세이프!', rainShock: '감전!', rainOver: '게임 오버!',
+                inputLabel: '입력창:', clear: '지우기', reset: '초기화',
+                sentDone: '완료 문장', sentProgress: '진행률', sentNext: '다음 →',
+                flickHint: '💡 버튼을 누른 채 상하좌우로 밀거나(플릭), 탭하여 문자를 입력하세요!',
+                catAll: '전체', catGreet: '인사·기초', catFood: '음식·카페', catTravel: '여행·교통', catDaily: '일상·학교', catTime: '시간·날씨', catVerb: '동사·형용사'
+            },
+            en: {
+                romajiBtn: '⌨️ Romaji', flickBtn: '📱 12-Key Flick',
+                tabBasic: '1. Basic', tabWord: '2. Words', tabRain: '3. Lightning', tabQuiz: '4. Sentences',
+                hira: 'Hiragana (あ)', kata: 'Katakana (ア)', rowLabel: 'Scope:',
+                rowAll: 'All (46 chars)',
+                combo: 'Combo', acc: 'Accuracy', doneWord: 'Completed', cpm: 'CPM',
+                listen: 'Listen', listenShort: 'Audio',
+                currentChar: 'Current Character', romaji: 'Romaji', pron: 'Pron.',
+                basicHint: 'Press a key on your keyboard or tap the virtual keyboard below.',
+                guideOn: 'Romaji Guide: ON', guideOff: 'Romaji Guide: OFF', guideHidden: 'Guide hidden',
+                remainWords: 'Remaining',
+                score: 'Score', dodge: 'Dodged', best: 'Best', start: 'Start', startGame: 'Start Game',
+                diffEasy: 'Easy', diffNormal: 'Normal', diffHard: 'Hard',
+                rainTitle: 'Lightning Dodge', rainDesc: 'Type the word before the timer runs out to dodge the lightning!',
+                rainSafe: 'SAFE!', rainShock: 'ZAPPED!', rainOver: 'Game Over!',
+                inputLabel: 'Input:', clear: 'Delete', reset: 'Clear',
+                sentDone: 'Completed', sentProgress: 'Progress', sentNext: 'Next →',
+                flickHint: '💡 Swipe (flick) in any direction or tap to type!',
+                catAll: 'All', catGreet: 'Greetings', catFood: 'Food & Cafe', catTravel: 'Travel', catDaily: 'Daily & School', catTime: 'Time & Weather', catVerb: 'Verbs & Adj.'
+            },
+            ja: {
+                romajiBtn: '⌨️ ローマ字', flickBtn: '📱 12キーフリック',
+                tabBasic: '1. 基本練習', tabWord: '2. 単語タイピング', tabRain: '3. 雷よけ', tabQuiz: '4. 長文練習',
+                hira: 'ひらがな (あ)', kata: 'カタカナ (ア)', rowLabel: '練習範囲:',
+                rowAll: 'すべて (46文字)',
+                combo: 'コンボ', acc: '正確度', doneWord: '完了単語', cpm: 'CPM',
+                listen: '発音を聞く', listenShort: '再生',
+                currentChar: '現在の文字', romaji: 'ローマ字', pron: '読み',
+                basicHint: 'キーボードを押すか、下の仮想キーボードをタップしてください。',
+                guideOn: 'ローマ字ガイド: ON', guideOff: 'ローマ字ガイド: OFF', guideHidden: 'ガイド非表示',
+                remainWords: '残り単語',
+                score: 'スコア', dodge: '回避', best: '最高', start: 'スタート', startGame: 'ゲーム開始',
+                diffEasy: '初級', diffNormal: '中級', diffHard: '上級',
+                rainTitle: '雷よけゲーム', rainDesc: '制限時間内に単語を入力して雷をよけましょう！',
+                rainSafe: 'セーフ!', rainShock: '感電!', rainOver: 'ゲームオーバー!',
+                inputLabel: '入力:', clear: '削除', reset: 'クリア',
+                sentDone: '完了文', sentProgress: '進捗', sentNext: '次へ →',
+                flickHint: '💡 ボタンを押したまま上下左右にフリック、またはタップしてください！',
+                catAll: 'すべて', catGreet: 'あいさつ', catFood: '食べ物', catTravel: '旅行・交通', catDaily: '日常・学校', catTime: '時間・天気', catVerb: '動詞・形容詞'
+            },
+            zh: {
+                romajiBtn: '⌨️ 罗马字', flickBtn: '📱 12键滑动',
+                tabBasic: '1. 基础练习', tabWord: '2. 单词打字', tabRain: '3. 躲避闪电', tabQuiz: '4. 长句练习',
+                hira: '平假名 (あ)', kata: '片假名 (ア)', rowLabel: '练习范围:',
+                rowAll: '全部 (46字)',
+                combo: '连击', acc: '准确率', doneWord: '已完成', cpm: 'CPM',
+                listen: '听发音', listenShort: '发音',
+                currentChar: '当前字符', romaji: '罗马字', pron: '发音',
+                basicHint: '请按键盘或点击下方虚拟键盘进行输入。',
+                guideOn: '罗马字提示: ON', guideOff: '罗马字提示: OFF', guideHidden: '提示已隐藏',
+                remainWords: '剩余单词',
+                score: '得分', dodge: '闪避', best: '最高', start: '开始', startGame: '开始游戏',
+                diffEasy: '初级', diffNormal: '中级', diffHard: '高级',
+                rainTitle: '躲避闪电游戏', rainDesc: '在倒计时结束前输入单词即可躲避闪电！',
+                rainSafe: '安全!', rainShock: '触电!', rainOver: '游戏结束!',
+                inputLabel: '输入:', clear: '退格', reset: '清空',
+                sentDone: '已完成', sentProgress: '进度', sentNext: '下一句 →',
+                flickHint: '💡 按住按钮向上下左右滑动或点击即可输入！',
+                catAll: '全部', catGreet: '问候·基础', catFood: '美食·咖啡', catTravel: '旅行·交通', catDaily: '日常·学校', catTime: '时间·天气', catVerb: '动词·形容词'
+            }
+        };
+
+        let currentLang = localStorage.getItem('kana_lang') || 'ko';
+        function t(key) { return (I18N[currentLang] && I18N[currentLang][key]) || I18N.ko[key] || key; }
+
+        /* =========================================================
+           2. DATA (Kana, Words, Sentences)
+        ========================================================= */
+        const KANA_DATA = [
+            { row: 'a', hira: 'あ', kata: 'ア', romaji: 'a', alts: ['a'], kor: '아', flickKey: 'あ' },
+            { row: 'a', hira: 'い', kata: 'イ', romaji: 'i', alts: ['i'], kor: '이', flickKey: 'あ' },
+            { row: 'a', hira: 'う', kata: 'ウ', romaji: 'u', alts: ['u'], kor: '우', flickKey: 'あ' },
+            { row: 'a', hira: 'え', kata: 'エ', romaji: 'e', alts: ['e'], kor: '에', flickKey: 'あ' },
+            { row: 'a', hira: 'お', kata: 'オ', romaji: 'o', alts: ['o'], kor: '오', flickKey: 'あ' },
+            { row: 'ka', hira: 'か', kata: 'カ', romaji: 'ka', alts: ['ka'], kor: '카', flickKey: 'か' },
+            { row: 'ka', hira: 'き', kata: 'キ', romaji: 'ki', alts: ['ki'], kor: '키', flickKey: 'か' },
+            { row: 'ka', hira: 'く', kata: 'ク', romaji: 'ku', alts: ['ku'], kor: '쿠', flickKey: 'か' },
+            { row: 'ka', hira: 'け', kata: 'ケ', romaji: 'ke', alts: ['ke'], kor: '케', flickKey: 'か' },
+            { row: 'ka', hira: 'こ', kata: 'コ', romaji: 'ko', alts: ['ko'], kor: '코', flickKey: 'か' },
+            { row: 'sa', hira: 'さ', kata: 'サ', romaji: 'sa', alts: ['sa'], kor: '사', flickKey: 'さ' },
+            { row: 'sa', hira: 'し', kata: 'シ', romaji: 'shi', alts: ['shi', 'si'], kor: '시', flickKey: 'さ' },
+            { row: 'sa', hira: 'す', kata: 'ス', romaji: 'su', alts: ['su'], kor: '스', flickKey: 'さ' },
+            { row: 'sa', hira: 'せ', kata: 'セ', romaji: 'se', alts: ['se'], kor: '세', flickKey: 'さ' },
+            { row: 'sa', hira: 'そ', kata: 'ソ', romaji: 'so', alts: ['so'], kor: '소', flickKey: 'さ' },
+            { row: 'ta', hira: 'た', kata: 'タ', romaji: 'ta', alts: ['ta'], kor: '타', flickKey: 'た' },
+            { row: 'ta', hira: 'ち', kata: 'チ', romaji: 'chi', alts: ['chi', 'ti'], kor: '치', flickKey: 'た' },
+            { row: 'ta', hira: 'つ', kata: 'ツ', romaji: 'tsu', alts: ['tsu', 'tu'], kor: '츠', flickKey: 'た' },
+            { row: 'ta', hira: 'て', kata: 'テ', romaji: 'te', alts: ['te'], kor: '테', flickKey: 'た' },
+            { row: 'ta', hira: 'と', kata: 'ト', romaji: 'to', alts: ['to'], kor: '토', flickKey: 'た' },
+            { row: 'na', hira: 'な', kata: 'ナ', romaji: 'na', alts: ['na'], kor: '나', flickKey: 'な' },
+            { row: 'na', hira: 'に', kata: 'ニ', romaji: 'ni', alts: ['ni'], kor: '니', flickKey: 'な' },
+            { row: 'na', hira: 'ぬ', kata: 'ヌ', romaji: 'nu', alts: ['nu'], kor: '누', flickKey: 'な' },
+            { row: 'na', hira: 'ね', kata: 'ネ', romaji: 'ne', alts: ['ne'], kor: '네', flickKey: 'な' },
+            { row: 'na', hira: 'の', kata: 'ノ', romaji: 'no', alts: ['no'], kor: '노', flickKey: 'な' },
+            { row: 'ha', hira: 'は', kata: 'ハ', romaji: 'ha', alts: ['ha'], kor: '하', flickKey: 'は' },
+            { row: 'ha', hira: 'ひ', kata: 'ヒ', romaji: 'hi', alts: ['hi'], kor: '히', flickKey: 'は' },
+            { row: 'ha', hira: 'ふ', kata: 'フ', romaji: 'fu', alts: ['fu', 'hu'], kor: '후', flickKey: 'は' },
+            { row: 'ha', hira: 'へ', kata: 'ヘ', romaji: 'he', alts: ['he'], kor: '헤', flickKey: 'は' },
+            { row: 'ha', hira: 'ほ', kata: 'ホ', romaji: 'ho', alts: ['ho'], kor: '호', flickKey: 'は' },
+            { row: 'ma', hira: 'ま', kata: 'マ', romaji: 'ma', alts: ['ma'], kor: '마', flickKey: 'ま' },
+            { row: 'ma', hira: 'み', kata: 'ミ', romaji: 'mi', alts: ['mi'], kor: '미', flickKey: 'ま' },
+            { row: 'ma', hira: 'む', kata: 'ム', romaji: 'mu', alts: ['mu'], kor: '무', flickKey: 'ま' },
+            { row: 'ma', hira: 'め', kata: 'メ', romaji: 'me', alts: ['me'], kor: '메', flickKey: 'ま' },
+            { row: 'ma', hira: 'も', kata: 'モ', romaji: 'mo', alts: ['mo'], kor: '모', flickKey: 'ま' },
+            { row: 'ya', hira: 'や', kata: 'ヤ', romaji: 'ya', alts: ['ya'], kor: '야', flickKey: 'や' },
+            { row: 'ya', hira: 'ゆ', kata: 'ユ', romaji: 'yu', alts: ['yu'], kor: '유', flickKey: 'や' },
+            { row: 'ya', hira: 'よ', kata: 'ヨ', romaji: 'yo', alts: ['yo'], kor: '요', flickKey: 'や' },
+            { row: 'ra', hira: 'ら', kata: 'ラ', romaji: 'ra', alts: ['ra'], kor: '라', flickKey: 'ら' },
+            { row: 'ra', hira: 'り', kata: 'リ', romaji: 'ri', alts: ['ri'], kor: '리', flickKey: 'ら' },
+            { row: 'ra', hira: 'る', kata: 'ル', romaji: 'ru', alts: ['ru'], kor: '루', flickKey: 'ら' },
+            { row: 'ra', hira: 'れ', kata: 'レ', romaji: 're', alts: ['re'], kor: '레', flickKey: 'ら' },
+            { row: 'ra', hira: 'ろ', kata: 'ロ', romaji: 'ro', alts: ['ro'], kor: '로', flickKey: 'ら' },
+            { row: 'wa', hira: 'わ', kata: 'ワ', romaji: 'wa', alts: ['wa'], kor: '와', flickKey: 'わ' },
+            { row: 'wa', hira: 'を', kata: 'ヲ', romaji: 'wo', alts: ['wo', 'o'], kor: '오(を)', flickKey: 'わ' },
+            { row: 'wa', hira: 'ん', kata: 'ン', romaji: 'nn', alts: ['nn', 'n'], kor: '응(ん)', flickKey: 'わ' }
+        ];
+
+        const CAT_KEYS = [
+            { id: 'all', key: 'catAll' },
+            { id: 'greet', key: 'catGreet' },
+            { id: 'food', key: 'catFood' },
+            { id: 'travel', key: 'catTravel' },
+            { id: 'daily', key: 'catDaily' },
+            { id: 'time', key: 'catTime' },
+            { id: 'verb', key: 'catVerb' }
+        ];
+
+        const WORD_LIST = [
+            { kana: 'こんにちは', kanji: '今日は', romaji: 'konnichiha', cat: 'greet', m: { ko: '안녕하세요', en: 'Hello', ja: '今日は', zh: '你好' } },
+            { kana: 'ありがとう', kanji: '有難う', romaji: 'arigatou', cat: 'greet', m: { ko: '감사합니다', en: 'Thank you', ja: '有難う', zh: '谢谢' } },
+            { kana: 'すみません', kanji: '済みません', romaji: 'sumimasen', cat: 'greet', m: { ko: '죄송합니다 / 저기요', en: 'Excuse me', ja: '済みません', zh: '不好意思' } },
+            { kana: 'おはよう', kanji: 'お早う', romaji: 'ohayou', cat: 'greet', m: { ko: '좋은 아침이에요', en: 'Good morning', ja: 'お早う', zh: '早上好' } },
+            { kana: 'こんばんは', kanji: '今晩は', romaji: 'konbanha', cat: 'greet', m: { ko: '안녕하세요(저녁)', en: 'Good evening', ja: '今晩は', zh: '晚上好' } },
+            { kana: 'さようなら', kanji: '左様なら', romaji: 'sayounara', cat: 'greet', m: { ko: '안녕히 가세요', en: 'Goodbye', ja: '左様なら', zh: '再见' } },
+            { kana: 'はい', kanji: '', romaji: 'hai', cat: 'greet', m: { ko: '네', en: 'Yes', ja: 'はい', zh: '是' } },
+            { kana: 'いいえ', kanji: '', romaji: 'iie', cat: 'greet', m: { ko: '아니요', en: 'No', ja: 'いいえ', zh: '不是' } },
+            { kana: 'おねがいします', kanji: 'お願いします', romaji: 'onegaishimasu', cat: 'greet', m: { ko: '부탁드립니다', en: 'Please', ja: 'お願いします', zh: '拜托了' } },
+            { kana: 'だいじょうぶ', kanji: '大丈夫', romaji: 'daijoubu', cat: 'greet', m: { ko: '괜찮아요', en: 'It is okay', ja: '大丈夫', zh: '没关系' } },
+            { kana: 'すし', kanji: '寿司', romaji: 'sushi', cat: 'food', m: { ko: '초밥', en: 'Sushi', ja: '寿司', zh: '寿司' } },
+            { kana: 'らーめん', kanji: '', romaji: 'ramen', cat: 'food', m: { ko: '라멘', en: 'Ramen', ja: 'ラーメン', zh: '拉面' } },
+            { kana: 'おちゃ', kanji: 'お茶', romaji: 'ocha', cat: 'food', m: { ko: '차(녹차)', en: 'Green tea', ja: 'お茶', zh: '茶' } },
+            { kana: 'コーヒー', kanji: '', romaji: 'koohii', cat: 'food', m: { ko: '커피', en: 'Coffee', ja: 'コーヒー', zh: '咖啡' } },
+            { kana: 'みず', kanji: '水', romaji: 'mizu', cat: 'food', m: { ko: '물', en: 'Water', ja: '水', zh: '水' } },
+            { kana: 'ごはん', kanji: 'ご飯', romaji: 'gohan', cat: 'food', m: { ko: '밥', en: 'Rice / Meal', ja: 'ご飯', zh: '米饭' } },
+            { kana: 'りんご', kanji: '林檎', romaji: 'ringo', cat: 'food', m: { ko: '사과', en: 'Apple', ja: '林檎', zh: '苹果' } },
+            { kana: 'おいしい', kanji: '美味しい', romaji: 'oishii', cat: 'food', m: { ko: '맛있다', en: 'Delicious', ja: '美味しい', zh: '好吃' } },
+            { kana: 'えき', kanji: '駅', romaji: 'eki', cat: 'travel', m: { ko: '역', en: 'Station', ja: '駅', zh: '车站' } },
+            { kana: 'でんしゃ', kanji: '電車', romaji: 'densha', cat: 'travel', m: { ko: '전철', en: 'Train', ja: '電車', zh: '电车' } },
+            { kana: 'ひこうき', kanji: '飛行機', romaji: 'hikouki', cat: 'travel', m: { ko: '비행기', en: 'Airplane', ja: '飛行機', zh: '飞机' } },
+            { kana: 'くうこう', kanji: '空港', romaji: 'kuukou', cat: 'travel', m: { ko: '공항', en: 'Airport', ja: '空港', zh: '机场' } },
+            { kana: 'ちず', kanji: '地図', romaji: 'chizu', cat: 'travel', m: { ko: '지도', en: 'Map', ja: '地図', zh: '地图' } },
+            { kana: 'しゃしん', kanji: '写真', romaji: 'shashin', cat: 'travel', m: { ko: '사진', en: 'Photo', ja: '写真', zh: '照片' } },
+            { kana: 'がっこう', kanji: '学校', romaji: 'gakkou', cat: 'daily', m: { ko: '학교', en: 'School', ja: '学校', zh: '学校' } },
+            { kana: 'せんせい', kanji: '先生', romaji: 'sensei', cat: 'daily', m: { ko: '선생님', en: 'Teacher', ja: '先生', zh: '老师' } },
+            { kana: 'ともだち', kanji: '友達', romaji: 'tomodachi', cat: 'daily', m: { ko: '친구', en: 'Friend', ja: '友達', zh: '朋友' } },
+            { kana: 'かぞく', kanji: '家族', romaji: 'kazoku', cat: 'daily', m: { ko: '가족', en: 'Family', ja: '家族', zh: '家人' } },
+            { kana: 'ほん', kanji: '本', romaji: 'hon', cat: 'daily', m: { ko: '책', en: 'Book', ja: '本', zh: '书' } },
+            { kana: 'べんきょう', kanji: '勉強', romaji: 'benkyou', cat: 'daily', m: { ko: '공부', en: 'Study', ja: '勉強', zh: '学习' } },
+            { kana: 'きょう', kanji: '今日', romaji: 'kyou', cat: 'time', m: { ko: '오늘', en: 'Today', ja: '今日', zh: '今天' } },
+            { kana: 'あした', kanji: '明日', romaji: 'ashita', cat: 'time', m: { ko: '내일', en: 'Tomorrow', ja: '明日', zh: '明天' } },
+            { kana: 'きのう', kanji: '昨日', romaji: 'kinou', cat: 'time', m: { ko: '어제', en: 'Yesterday', ja: '昨日', zh: '昨天' } },
+            { kana: 'てんき', kanji: '天気', romaji: 'tenki', cat: 'time', m: { ko: '날씨', en: 'Weather', ja: '天気', zh: '天气' } },
+            { kana: 'あめ', kanji: '雨', romaji: 'ame', cat: 'time', m: { ko: '비', en: 'Rain', ja: '雨', zh: '雨' } },
+            { kana: 'ゆき', kanji: '雪', romaji: 'yuki', cat: 'time', m: { ko: '눈', en: 'Snow', ja: '雪', zh: '雪' } },
+            { kana: 'いく', kanji: '行く', romaji: 'iku', cat: 'verb', m: { ko: '가다', en: 'To go', ja: '行く', zh: '去' } },
+            { kana: 'くる', kanji: '来る', romaji: 'kuru', cat: 'verb', m: { ko: '오다', en: 'To come', ja: '来る', zh: '来' } },
+            { kana: 'みる', kanji: '見る', romaji: 'miru', cat: 'verb', m: { ko: '보다', en: 'To see', ja: '見る', zh: '看' } },
+            { kana: 'きく', kanji: '聞く', romaji: 'kiku', cat: 'verb', m: { ko: '듣다', en: 'To listen', ja: '聞く', zh: '听' } },
+            { kana: 'よむ', kanji: '読む', romaji: 'yomu', cat: 'verb', m: { ko: '읽다', en: 'To read', ja: '読む', zh: '读' } },
+            { kana: 'かく', kanji: '書く', romaji: 'kaku', cat: 'verb', m: { ko: '쓰다', en: 'To write', ja: '書く', zh: '写' } },
+            { kana: 'たべる', kanji: '食べる', romaji: 'taberu', cat: 'verb', m: { ko: '먹다', en: 'To eat', ja: '食べる', zh: '吃' } },
+            { kana: 'のむ', kanji: '飲む', romaji: 'nomu', cat: 'verb', m: { ko: '마시다', en: 'To drink', ja: '飲む', zh: '喝' } }
+        ];
+
+        const SENTENCE_LIST = [
+            { kana: 'はじめましてよろしくおねがいします', kanji: '初めまして。よろしくお願いします。', romaji: 'hajimemashiteyoroshikuonegaishimasu', m: { ko: '처음 뵙겠습니다. 잘 부탁드립니다.', en: 'Nice to meet you.', ja: '初めまして。よろしくお願いします。', zh: '初次见面，请多关照。' } },
+            { kana: 'きょうはいいてんきですね', kanji: '今日はいい天気ですね。', romaji: 'kyouhaiitenkidesune', m: { ko: '오늘은 날씨가 좋네요.', en: 'The weather is nice today.', ja: '今日はいい天気ですね。', zh: '今天天气真好啊。' } },
+            { kana: 'すみませんえきはどこですか', kanji: 'すみません、駅はどこですか。', romaji: 'sumimasenekihadokodesuka', m: { ko: '실례지만 역은 어디인가요?', en: 'Excuse me, where is the station?', ja: 'すみません、駅はどこですか。', zh: '请问车站在哪里？' } },
+            { kana: 'にほんごをべんきょうしています', kanji: '日本語を勉強しています。', romaji: 'nihongowobenkyoushiteimasu', m: { ko: '일본어를 공부하고 있습니다.', en: 'I am studying Japanese.', ja: '日本語を勉強しています。', zh: '我正在学习日语。' } },
+            { kana: 'コーヒーをひとつください', kanji: 'コーヒーを一つください。', romaji: 'koohiiwohitotsukudasai', m: { ko: '커피 한 잔 주세요.', en: 'One coffee, please.', ja: 'コーヒーを一つください。', zh: '请给我一杯咖啡。' } },
+            { kana: 'このりょうりはとてもおいしいです', kanji: 'この料理はとても美味しいです。', romaji: 'konoryourihatotemooishiidesu', m: { ko: '이 요리는 정말 맛있습니다.', en: 'This dish is very delicious.', ja: 'この料理はとても美味しいです。', zh: '这道菜非常好吃。' } },
+            { kana: 'あしたともだちとえいがをみます', kanji: '明日友達と映画を見ます。', romaji: 'ashitatomodachitoeigawomimasu', m: { ko: '내일 친구와 영화를 봅니다.', en: 'I will watch a movie with a friend tomorrow.', ja: '明日友達と映画を見ます。', zh: '明天和朋友一起看电影。' } },
+            { kana: 'もういちどゆっくりはなしてください', kanji: 'もう一度ゆっくり話してください。', romaji: 'mouichidoyukkurihanashitekudasai', m: { ko: '다시 한 번 천천히 말씀해 주세요.', en: 'Please speak slowly once more.', ja: 'もう一度ゆっくり話してください。', zh: '请再慢慢说一遍。' } },
+            { kana: 'かいけいをおねがいします', kanji: '会計をお願いします。', romaji: 'kaikeiwoonegaishimasu', m: { ko: '계산 부탁드립니다.', en: 'Check, please.', ja: '会計をお願いします。', zh: '请结账。' } },
+            { kana: 'しゃしんをとってもいいですか', kanji: '写真を撮ってもいいですか。', romaji: 'shashinwotottemoiidesuka', m: { ko: '사진을 찍어도 될까요?', en: 'May I take a photo?', ja: '写真を撮ってもいいですか。', zh: '可以拍照吗？' } },
+            { kana: 'まいにちたのしくれんしゅうしましょう', kanji: '毎日楽しく練習しましょう。', romaji: 'mainichitanoshikurenshuushimashou', m: { ko: '매일 즐겁게 연습합시다.', en: 'Let’s practice happily every day.', ja: '毎日楽しく練習しましょう。', zh: '每天开心地练习吧。' } },
+            { kana: 'にほんのりょこうがだいすきです', kanji: '日本の旅行が大好きです。', romaji: 'nihonnoryokougadaisukidesu', m: { ko: '일본 여행을 정말 좋아합니다.', en: 'I love traveling to Japan.', ja: '日本の旅行が大好きです。', zh: '我非常喜欢去日本旅行。' } }
+        ];
+
+        const QWERTY_ROWS = [
+            ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+            ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+            ['z', 'x', 'c', 'v', 'b', 'n', 'm']
+        ];
+
+        const FLICK_KEYS = [
+            { center: 'あ', left: 'い', up: 'う', right: 'え', down: 'お' },
+            { center: 'か', left: 'き', up: 'く', right: 'け', down: 'こ' },
+            { center: 'さ', left: 'し', up: 'す', right: 'せ', down: 'そ' },
+            { center: 'た', left: 'ち', up: 'つ', right: 'て', down: 'と' },
+            { center: 'な', left: 'に', up: 'ぬ', right: 'ね', down: 'の' },
+            { center: 'は', left: 'ひ', up: 'ふ', right: 'へ', down: 'ほ' },
+            { center: 'ま', left: 'み', up: 'む', right: 'め', down: 'も' },
+            { center: 'や', left: '', up: 'ゆ', right: '', down: 'よ' },
+            { center: 'ら', left: 'り', up: 'る', right: 'れ', down: 'ろ' },
+            { center: 'わ', left: 'ん', up: 'を', right: 'ー', down: '' },
+            { center: '⌫', action: 'backspace' },
+            { center: '␣', action: 'clear' }
+        ];
+
+        /* =========================================================
+           3. STATE
+        ========================================================= */
+        let currentTab = 'basic';
+        let inputMode = 'romaji';
+        let scriptType = 'hira';
+        let soundEnabled = true;
+
+        let basicPool = [...KANA_DATA];
+        let basicTarget = KANA_DATA[0];
+        let basicBuffer = '';
+        let basicCombo = 0;
+        let basicTotal = 0;
+        let basicCorrect = 0;
+
+        let selectedCategory = 'all';
+        let wordQueue = [];
+        let wordTarget = WORD_LIST[0];
+        let wordBuffer = '';
+        let wordStartTime = null;
+        let wordTotalCharsTyped = 0;
+        let wordErrors = 0;
+        let wordCombo = 0;
+        let wordDoneCount = 0;
+        let showRomajiGuide = true;
+
+        let rainRunning = false;
+        let rainLives = 3;
+        let rainScore = 0;
+        let rainDodgeCount = 0;
+        let rainHighScore = parseInt(localStorage.getItem('kana_rain_hs') || '0', 10);
+        let rainTarget = null;
+        let rainBuffer = '';
+        let rainTimeLeft = 0;
+        let rainMaxTime = 6000;
+        let rainTimerId = null;
+
+        let sentIndex = 0;
+        let sentTarget = SENTENCE_LIST[0];
+        let sentDoneCount = 0;
+        let sentCharsTyped = 0;
+        let sentErrors = 0;
+        let sentStartTime = null;
+        let sentShowGuide = true;
+        let quizBuffer = '';
+
+        /* =========================================================
+           4. HELPERS (Audio, Theme, Language, Shuffle)
+        ========================================================= */
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function setTxt(sel, text) {
+            const el = document.querySelector(sel);
+            if (el) el.textContent = text;
+        }
+
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+            localStorage.setItem('kana_theme', isDark ? 'dark' : 'light');
+        }
+        if (localStorage.getItem('kana_theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTone(type) {
+            if (!soundEnabled) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (type === 'ok') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523, now);
+                osc.frequency.exponentialRampToValueAtTime(784, now + 0.09);
+                gain.gain.setValueAtTime(0.11, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                osc.start(now); osc.stop(now + 0.16);
+            } else if (type === 'tap') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(660, now);
+                gain.gain.setValueAtTime(0.04, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+                osc.start(now); osc.stop(now + 0.04);
+            } else if (type === 'err') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.linearRampToValueAtTime(110, now + 0.14);
+                gain.gain.setValueAtTime(0.09, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                osc.start(now); osc.stop(now + 0.16);
+            } else if (type === 'shock') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(120, now);
+                osc.frequency.linearRampToValueAtTime(420, now + 0.08);
+                osc.frequency.linearRampToValueAtTime(90, now + 0.35);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+                osc.start(now); osc.stop(now + 0.38);
+            }
+        }
+
+        function speakJP(text) {
+            if (!soundEnabled || !('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'ja-JP';
+            u.rate = 0.9;
+            window.speechSynthesis.speak(u);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem('kana_lang', lang);
+            applyLanguage();
+        }
+
+        function applyLanguage() {
+            document.getElementById('lang-select').value = currentLang;
+            setTxt('#mode-romaji-btn', t('romajiBtn'));
+            setTxt('#mode-flick-btn', t('flickBtn'));
+            setTxt('[data-tab="basic"]', t('tabBasic'));
+            setTxt('[data-tab="word"]', t('tabWord'));
+            setTxt('[data-tab="rain"]', t('tabRain'));
+            setTxt('[data-tab="quiz"]', t('tabQuiz'));
+            setTxt('#script-hira-btn', t('hira'));
+            setTxt('#script-kata-btn', t('kata'));
+            setTxt('#row-select-label', t('rowLabel'));
+            setTxt('#basic-combo-label', t('combo'));
+            setTxt('#basic-acc-label', t('acc'));
+            setTxt('#basic-listen-btn', `🔊 ${t('listen')}`);
+            setTxt('#basic-current-label', t('currentChar'));
+            setTxt('#basic-romaji-label', t('romaji'));
+            setTxt('#basic-pron-label', t('pron'));
+            setTxt('#basic-hint', t('basicHint'));
+
+            const rowSel = document.getElementById('row-select');
+            const prevRow = rowSel.value || 'all';
+            const rows = [
+                ['all', t('rowAll')], ['a', 'あ (あいうえお)'], ['ka', 'か (かきくけこ)'],
+                ['sa', 'さ (さしすせそ)'], ['ta', 'た (たちつてと)'], ['na', 'な (なにぬねの)'],
+                ['ha', 'は (はひふへほ)'], ['ma', 'ま (まみむめも)'], ['ya', 'や (やゆよ)'],
+                ['ra', 'ら (らりるれろ)'], ['wa', 'わ (わをん)']
+            ];
+            rowSel.innerHTML = rows.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
+            rowSel.value = prevRow;
+
+            setTxt('#word-combo-label', t('combo'));
+            setTxt('#word-acc-label', t('acc'));
+            setTxt('#word-done-label', t('doneWord'));
+            setTxt('#word-cpm-label', t('cpm'));
+            setTxt('#word-listen-btn', `🔊 ${t('listenShort')}`);
+            setTxt('#romaji-guide-toggle', showRomajiGuide ? t('guideOn') : t('guideOff'));
+            setTxt('#word-queue-info', `${t('remainWords')}: `);
+            const sp = document.createElement('span');
+            sp.id = 'word-queue-remain';
+            sp.textContent = wordQueue.length;
+            document.getElementById('word-queue-info').appendChild(sp);
+
+            setTxt('#rain-score-label', t('score'));
+            setTxt('#rain-dodge-label', t('dodge'));
+            setTxt('#rain-hs-label', t('best'));
+            setTxt('#rain-start-btn', t('start'));
+            setTxt('#rain-overlay-title', t('rainTitle'));
+            setTxt('#rain-overlay-desc', t('rainDesc'));
+            setTxt('#rain-overlay-btn', t('startGame'));
+            setTxt('#rain-input-label', t('inputLabel'));
+            setTxt('#rain-clear-btn', t('clear'));
+
+            const diffSel = document.getElementById('rain-diff');
+            const prevDiff = diffSel.value || 'normal';
+            diffSel.innerHTML = `<option value="easy">${t('diffEasy')}</option><option value="normal">${t('diffNormal')}</option><option value="hard">${t('diffHard')}</option>`;
+            diffSel.value = prevDiff;
+
+            setTxt('#sent-done-label', t('sentDone'));
+            setTxt('#sent-acc-label', t('acc'));
+            setTxt('#sent-progress-label', t('sentProgress'));
+            setTxt('#sent-cpm-label', t('cpm'));
+            setTxt('#sent-listen-btn', `🔊 ${t('listenShort')}`);
+            setTxt('#sent-skip-btn', t('sentNext'));
+            setTxt('#sent-guide-toggle', sentShowGuide ? t('guideOn') : t('guideOff'));
+            setTxt('#flick-hint', t('flickHint'));
+
+            renderCategoryChips();
+            renderVirtualKeyboards();
+            renderBasicCard();
+            renderWordCard();
+            renderSentenceCard();
+            updateHighlights();
+        }
+
+        /* =========================================================
+           5. TABS & INPUT MODE
+        ========================================================= */
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if (btn.dataset.tab === tab) {
+                    btn.className = 'tab-btn flex-1 min-w-[96px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all bg-sakura-500 text-white shadow-sm';
+                } else {
+                    btn.className = 'tab-btn flex-1 min-w-[96px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-sakura-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700';
+                }
+            });
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            if (tab !== 'rain' && rainRunning) stopRainGame(false);
+            if (tab === 'word' && !wordStartTime) wordStartTime = Date.now();
+            if (tab === 'quiz' && !sentStartTime) sentStartTime = Date.now();
+            updateHighlights();
+        }
+
+        function setInputMode(mode) {
+            inputMode = mode;
+            const rBtn = document.getElementById('mode-romaji-btn');
+            const fBtn = document.getElementById('mode-flick-btn');
+            if (mode === 'romaji') {
+                rBtn.className = 'px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all bg-indigojp-600 text-white shadow-sm';
+                fBtn.className = 'px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all text-indigojp-700 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700';
+                document.getElementById('virtual-qwerty').classList.remove('hidden');
+                document.getElementById('virtual-flick').classList.add('hidden');
+            } else {
+                fBtn.className = 'px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all bg-sakura-500 text-white shadow-sm';
+                rBtn.className = 'px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all text-indigojp-700 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700';
+                document.getElementById('virtual-qwerty').classList.add('hidden');
+                document.getElementById('virtual-flick').classList.remove('hidden');
+            }
+            clearBuffer();
+            updateHighlights();
+        }
+
+        function setScriptType(type) {
+            scriptType = type;
+            const hBtn = document.getElementById('script-hira-btn');
+            const kBtn = document.getElementById('script-kata-btn');
+            if (type === 'hira') {
+                hBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-indigojp-700 dark:text-white shadow-sm';
+                kBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-indigojp-700';
+            } else {
+                kBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-indigojp-700 dark:text-white shadow-sm';
+                hBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-indigojp-700';
+            }
+            renderBasicCard();
+        }
+
+        /* =========================================================
+           6. VIRTUAL KEYBOARDS
+        ========================================================= */
+        function renderVirtualKeyboards() {
+            const qWrap = document.getElementById('virtual-qwerty');
+            qWrap.innerHTML = '';
+            QWERTY_ROWS.forEach((row, idx) => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'flex justify-center gap-1 sm:gap-1.5 ' + (idx === 1 ? 'px-3 sm:px-6' : idx === 2 ? 'px-6 sm:px-12' : '');
+                row.forEach(ch => {
+                    const btn = document.createElement('button');
+                    btn.dataset.key = ch;
+                    btn.textContent = ch.toUpperCase();
+                    btn.className = 'v-key flex-1 max-w-[44px] h-10 sm:h-12 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-sakura-50 dark:hover:bg-slate-600 border border-slate-300 dark:border-slate-600 border-b-4 text-slate-700 dark:text-white font-bold text-xs sm:text-sm flex items-center justify-center';
+                    btn.onclick = () => handleCharInput(ch);
+                    rowDiv.appendChild(btn);
+                });
+                qWrap.appendChild(rowDiv);
+            });
+
+            const fGrid = document.getElementById('flick-grid');
+            fGrid.innerHTML = '';
+            FLICK_KEYS.forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = 'v-key h-14 sm:h-16 rounded-2xl bg-slate-50 dark:bg-slate-700 hover:bg-sakura-50 dark:hover:bg-slate-600 border border-slate-300 dark:border-slate-600 border-b-4 flex flex-col items-center justify-center relative touch-none';
+                if (item.action) {
+                    const label = item.action === 'backspace' ? t('clear') : t('reset');
+                    btn.innerHTML = `<span class="text-lg font-bold text-slate-600 dark:text-slate-200">${item.center}</span><span class="text-[10px] text-slate-400">${label}</span>`;
+                    btn.onclick = () => item.action === 'backspace' ? handleBackspace() : clearBuffer();
+                } else {
+                    btn.dataset.flick = item.center;
+                    btn.innerHTML = `<span class="font-jp text-xl sm:text-2xl font-black text-indigojp-900 dark:text-white">${item.center}</span>
+                                     <span class="text-[10px] text-slate-400 font-jp leading-none">${item.left}${item.up}${item.right}${item.down}</span>`;
+                    attachFlickEvents(btn, item);
+                }
+                fGrid.appendChild(btn);
+            });
+        }
+
+        function attachFlickEvents(btn, item) {
+            let startX = 0, startY = 0, active = false;
+            const popup = document.getElementById('flick-popup');
+            const popupInner = document.getElementById('flick-popup-inner');
+            const showPopup = (rect) => {
+                ['center', 'left', 'up', 'right', 'down'].forEach(dir => {
+                    const el = popupInner.querySelector(`[data-dir="${dir}"]`);
+                    el.textContent = item[dir] || '';
+                    el.style.visibility = item[dir] ? 'visible' : 'hidden';
+                    el.classList.remove('bg-indigojp-600', 'text-white');
+                });
+                popupInner.style.position = 'fixed';
+                popupInner.style.left = (rect.left + rect.width / 2 - 72) + 'px';
+                popupInner.style.top = (rect.top + rect.height / 2 - 72) + 'px';
+                popup.classList.remove('hidden');
+            };
+            const getDir = (dx, dy) => {
+                if (Math.hypot(dx, dy) < 22) return 'center';
+                return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+            };
+            const onStart = (e) => {
+                e.preventDefault();
+                const pt = e.touches ? e.touches[0] : e;
+                startX = pt.clientX; startY = pt.clientY; active = true;
+                showPopup(btn.getBoundingClientRect());
+            };
+            const onMove = (e) => {
+                if (!active) return;
+                const pt = e.touches ? e.touches[0] : e;
+                const dir = getDir(pt.clientX - startX, pt.clientY - startY);
+                popupInner.querySelectorAll('[data-dir]').forEach(el => {
+                    el.classList.toggle('bg-indigojp-600', el.dataset.dir === dir && !!item[dir]);
+                    el.classList.toggle('text-white', el.dataset.dir === dir && !!item[dir]);
+                });
+            };
+            const onEnd = (e) => {
+                if (!active) return;
+                active = false;
+                popup.classList.add('hidden');
+                const pt = e.changedTouches ? e.changedTouches[0] : e;
+                const dir = getDir(pt.clientX - startX, pt.clientY - startY);
+                const selected = item[dir] || item.center;
+                if (selected) handleKanaInput(selected);
+            };
+            btn.addEventListener('mousedown', onStart);
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onEnd);
+            btn.addEventListener('touchstart', onStart, { passive: false });
+            btn.addEventListener('touchmove', onMove, { passive: false });
+            btn.addEventListener('touchend', onEnd);
+        }
+
+        function updateHighlights() {
+            document.querySelectorAll('.v-key').forEach(k => k.classList.remove('v-key-active'));
+            if (inputMode === 'romaji') {
+                let nextChar = '';
+                if (currentTab === 'basic' && basicTarget) nextChar = basicTarget.romaji[basicBuffer.length];
+                else if (currentTab === 'word' && wordTarget) nextChar = wordTarget.romaji[wordBuffer.length];
+                else if (currentTab === 'rain' && rainRunning && rainTarget) nextChar = rainTarget.romaji[rainBuffer.length];
+                else if (currentTab === 'quiz' && sentTarget) nextChar = sentTarget.romaji[quizBuffer.length];
+                if (nextChar) {
+                    const el = document.querySelector(`#virtual-qwerty [data-key="${nextChar.toLowerCase()}"]`);
+                    if (el) el.classList.add('v-key-active');
+                }
+            } else if (currentTab === 'basic' && basicTarget) {
+                const el = document.querySelector(`#flick-grid [data-flick="${basicTarget.flickKey}"]`);
+                if (el) el.classList.add('v-key-active');
+            }
+        }
+
+        /* =========================================================
+           7. INPUT ROUTING
+        ========================================================= */
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.key === 'Backspace') { e.preventDefault(); handleBackspace(); return; }
+            if (e.key.length === 1 && /^[a-zA-Z]$/.test(e.key)) handleCharInput(e.key.toLowerCase());
+        });
+
+        function clearBuffer() {
+            basicBuffer = ''; wordBuffer = ''; rainBuffer = ''; quizBuffer = '';
+            renderBuffers(); updateHighlights();
+        }
+
+        function handleBackspace() {
+            if (currentTab === 'basic') basicBuffer = basicBuffer.slice(0, -1);
+            else if (currentTab === 'word') wordBuffer = wordBuffer.slice(0, -1);
+            else if (currentTab === 'rain') rainBuffer = rainBuffer.slice(0, -1);
+            else if (currentTab === 'quiz') quizBuffer = quizBuffer.slice(0, -1);
+            renderBuffers(); updateHighlights();
+        }
+
+        function renderBuffers() {
+            setTxt('#basic-buffer-display', basicBuffer);
+            setTxt('#word-buffer-display', wordBuffer);
+            setTxt('#rain-buffer-display', rainBuffer);
+            setTxt('#quiz-buffer-display', quizBuffer);
+        }
+
+        function handleCharInput(ch) {
+            if (currentTab === 'basic') processBasicRomaji(ch);
+            else if (currentTab === 'word') processWordRomaji(ch);
+            else if (currentTab === 'rain' && rainRunning) processRainRomaji(ch);
+            else if (currentTab === 'quiz') processSentenceRomaji(ch);
+        }
+
+        function handleKanaInput(kana) {
+            if (currentTab === 'basic') {
+                basicTotal++;
+                if (kana === basicTarget.hira) basicSuccess(); else basicFail();
+            } else if (currentTab === 'word') {
+                if (kana === wordTarget.kana[wordBuffer.length]) {
+                    wordBuffer += kana; wordTotalCharsTyped++; playTone('tap');
+                    if (wordBuffer === wordTarget.kana) wordSuccess(); else renderWordCard();
+                } else { wordErrors++; wordCombo = 0; playTone('err'); renderWordCard(); }
+            } else if (currentTab === 'rain' && rainRunning) {
+                if (kana === rainTarget.kana[rainBuffer.length]) {
+                    rainBuffer += kana; playTone('tap');
+                    if (rainBuffer === rainTarget.kana) rainDodgeSuccess();
+                    else renderBuffers();
+                } else { playTone('err'); }
+            } else if (currentTab === 'quiz') {
+                if (kana === sentTarget.kana[quizBuffer.length]) {
+                    if (!sentStartTime) sentStartTime = Date.now();
+                    quizBuffer += kana; sentCharsTyped++; playTone('tap');
+                    if (quizBuffer === sentTarget.kana) sentenceSuccess(); else renderSentenceCard();
+                } else { sentErrors++; playTone('err'); renderSentenceCard(); }
+            }
+        }
+
+        /* =========================================================
+           8. TAB 1: BASIC
+        ========================================================= */
+        function changeBasicRow(row) {
+            basicPool = row === 'all' ? [...KANA_DATA] : KANA_DATA.filter(k => k.row === row);
+            pickNextBasic();
+        }
+        function pickNextBasic() {
+            basicTarget = basicPool[Math.floor(Math.random() * basicPool.length)];
+            basicBuffer = '';
+            renderBasicCard(); updateHighlights();
+        }
+        function renderBasicCard() {
+            setTxt('#basic-char', scriptType === 'hira' ? basicTarget.hira : basicTarget.kata);
+            setTxt('#basic-romaji', basicTarget.alts.join(' / '));
+            const pron = currentLang === 'ko' ? basicTarget.kor : (currentLang === 'ja' ? basicTarget.hira : basicTarget.romaji);
+            setTxt('#basic-kor', pron);
+            setTxt('#basic-combo', basicCombo);
+            setTxt('#basic-acc', basicTotal === 0 ? 100 : Math.round((basicCorrect / basicTotal) * 100));
+            renderBuffers();
+        }
+        function processBasicRomaji(ch) {
+            const next = basicBuffer + ch;
+            if (!basicTarget.alts.some(a => a.startsWith(next))) { basicTotal++; basicFail(); return; }
+            basicBuffer = next; renderBuffers();
+            if (basicTarget.alts.includes(basicBuffer)) { basicTotal++; basicSuccess(); }
+            else { playTone('tap'); updateHighlights(); }
+        }
+        function basicSuccess() {
+            basicCorrect++; basicCombo++; playTone('ok');
+            const el = document.getElementById('basic-char');
+            el.classList.remove('animate-pop'); void el.offsetWidth; el.classList.add('animate-pop');
+            setTimeout(pickNextBasic, 160);
+        }
+        function basicFail() {
+            basicCombo = 0; playTone('err');
+            const el = document.getElementById('basic-char');
+            el.classList.remove('animate-shake'); void el.offsetWidth; el.classList.add('animate-shake');
+            renderBasicCard();
+        }
+        function speakCurrentBasic() { speakJP(basicTarget.hira); }
+
+        /* =========================================================
+           9. TAB 2: WORDS
+        ========================================================= */
+        function renderCategoryChips() {
+            const wrap = document.getElementById('word-category-chips');
+            wrap.innerHTML = '';
+            CAT_KEYS.forEach(c => {
+                const btn = document.createElement('button');
+                const active = selectedCategory === c.id;
+                btn.className = active
+                    ? 'shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-sakura-500 text-white shadow-sm'
+                    : 'shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300';
+                btn.textContent = t(c.key);
+                btn.onclick = () => { selectedCategory = c.id; renderCategoryChips(); refillWordQueue(); nextWordFromQueue(); };
+                wrap.appendChild(btn);
+            });
+        }
+        function refillWordQueue() {
+            const pool = selectedCategory === 'all' ? WORD_LIST : WORD_LIST.filter(w => w.cat === selectedCategory);
+            wordQueue = shuffleArray(pool);
+        }
+        function nextWordFromQueue() {
+            if (wordQueue.length === 0) refillWordQueue();
+            wordTarget = wordQueue.pop();
+            wordBuffer = '';
+            renderWordCard(); updateHighlights();
+        }
+        function toggleRomajiGuide() {
+            showRomajiGuide = !showRomajiGuide;
+            const btn = document.getElementById('romaji-guide-toggle');
+            btn.textContent = showRomajiGuide ? t('guideOn') : t('guideOff');
+            btn.className = showRomajiGuide
+                ? 'w-full py-2.5 px-3 rounded-xl text-xs font-bold border bg-indigojp-600 text-white border-indigojp-600 shadow-sm'
+                : 'w-full py-2.5 px-3 rounded-xl text-xs font-bold border bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-300';
+            renderWordCard();
+        }
+        function renderWordCard() {
+            if (!wordTarget) return;
+            const catObj = CAT_KEYS.find(c => c.id === wordTarget.cat);
+            setTxt('#word-category-badge', catObj ? t(catObj.key) : '');
+            setTxt('#word-meaning', wordTarget.m[currentLang] || wordTarget.m.ko);
+            setTxt('#word-kanji-display', wordTarget.kanji || '');
+            setTxt('#word-kana-display', wordTarget.kana);
+            setTxt('#word-queue-remain', wordQueue.length);
+            const rEl = document.getElementById('word-romaji-display');
+            if (showRomajiGuide) {
+                const len = inputMode === 'romaji' ? wordBuffer.length : 0;
+                rEl.innerHTML = `<span class="text-sakura-500">${wordTarget.romaji.slice(0, len)}</span><span class="text-slate-400">${wordTarget.romaji.slice(len)}</span>`;
+            } else {
+                rEl.innerHTML = `<span class="text-xs text-slate-400 font-sans">${t('guideHidden')}</span>`;
+            }
+            setTxt('#word-combo', wordCombo);
+            setTxt('#word-done-count', wordDoneCount);
+            if (wordStartTime) {
+                const mins = (Date.now() - wordStartTime) / 60000;
+                setTxt('#word-cpm', mins > 0.01 ? Math.round(wordTotalCharsTyped / mins) : 0);
+            }
+            const tot = wordTotalCharsTyped + wordErrors;
+            setTxt('#word-acc', `${tot === 0 ? 100 : Math.round((wordTotalCharsTyped / tot) * 100)}%`);
+            renderBuffers();
+        }
+        function processWordRomaji(ch) {
+            if (!wordStartTime) wordStartTime = Date.now();
+            if (ch === wordTarget.romaji[wordBuffer.length]) {
+                wordBuffer += ch; wordTotalCharsTyped++;
+                if (wordBuffer === wordTarget.romaji) wordSuccess();
+                else { playTone('tap'); renderWordCard(); updateHighlights(); }
+            } else {
+                wordErrors++; wordCombo = 0; playTone('err');
+                const el = document.getElementById('word-kana-display');
+                el.classList.remove('animate-shake'); void el.offsetWidth; el.classList.add('animate-shake');
+                renderWordCard();
+            }
+        }
+        function wordSuccess() {
+            wordCombo++; wordDoneCount++; playTone('ok');
+            const el = document.getElementById('word-kana-display');
+            el.classList.remove('animate-pop'); void el.offsetWidth; el.classList.add('animate-pop');
+            setTimeout(nextWordFromQueue, 160);
+        }
+        function speakCurrentWord() { if (wordTarget) speakJP(wordTarget.kana); }
+
+        /* =========================================================
+           10. TAB 3: LIGHTNING DODGE GAME
+        ========================================================= */
+        function startRainGame() {
+            rainRunning = true;
+            rainLives = 3;
+            rainScore = 0;
+            rainDodgeCount = 0;
+            rainBuffer = '';
+            document.getElementById('rain-overlay').classList.add('hidden');
+            document.getElementById('rain-word-box').classList.remove('hidden');
+            updateRainHUD();
+            spawnRainTarget();
+        }
+
+        function stopRainGame(showGameOver = true) {
+            rainRunning = false;
+            if (rainTimerId) clearInterval(rainTimerId);
+            document.getElementById('rain-word-box').classList.add('hidden');
+            document.getElementById('rain-overlay').classList.remove('hidden');
+            if (showGameOver) {
+                setTxt('#rain-overlay-title', t('rainOver'));
+                setTxt('#rain-overlay-desc', `${t('score')}: ${rainScore} | ${t('dodge')}: ${rainDodgeCount}`);
+            }
+        }
+
+        function spawnRainTarget() {
+            if (!rainRunning) return;
+            const diff = document.getElementById('rain-diff').value;
+            rainMaxTime = diff === 'easy' ? 7500 : diff === 'hard' ? 4000 : 5800;
+            rainTimeLeft = rainMaxTime;
+            rainTarget = WORD_LIST[Math.floor(Math.random() * WORD_LIST.length)];
+            rainBuffer = '';
+            setTxt('#rain-word-meaning', rainTarget.m[currentLang] || rainTarget.m.ko);
+            setTxt('#rain-word-kana', rainTarget.kana);
+            setTxt('#rain-word-romaji', rainTarget.romaji);
+            document.getElementById('rain-gauge').style.width = '100%';
+            document.getElementById('char-eyes-normal').classList.remove('hidden');
+            document.getElementById('char-eyes-shock').classList.add('hidden');
+            document.getElementById('rain-char').style.transform = 'translateX(-50%)';
+            renderBuffers(); updateHighlights();
+
+            if (rainTimerId) clearInterval(rainTimerId);
+            rainTimerId = setInterval(() => {
+                if (!rainRunning) return;
+                rainTimeLeft -= 50;
+                const pct = Math.max(0, (rainTimeLeft / rainMaxTime) * 100);
+                document.getElementById('rain-gauge').style.width = pct + '%';
+                if (rainTimeLeft <= 0) {
+                    clearInterval(rainTimerId);
+                    triggerLightningStrike();
+                }
+            }, 50);
+        }
+
+        function processRainRomaji(ch) {
+            if (!rainTarget) return;
+            if (ch === rainTarget.romaji[rainBuffer.length]) {
+                rainBuffer += ch;
+                if (rainBuffer === rainTarget.romaji) rainDodgeSuccess();
+                else { playTone('tap'); renderBuffers(); updateHighlights(); }
+            } else {
+                playTone('err');
+            }
+        }
+
+        function showRainFeedback(text, colorClass) {
+            const fb = document.getElementById('rain-feedback');
+            fb.textContent = text;
+            fb.className = `absolute top-32 left-1/2 -translate-x-1/2 z-20 font-black text-2xl px-4 py-1 rounded-full shadow-lg ${colorClass}`;
+            fb.classList.remove('hidden');
+            setTimeout(() => fb.classList.add('hidden'), 600);
+        }
+
+        function rainDodgeSuccess() {
+            clearInterval(rainTimerId);
+            playTone('ok');
+            rainDodgeCount++;
+            rainScore += 100;
+            if (rainScore > rainHighScore) {
+                rainHighScore = rainScore;
+                localStorage.setItem('kana_rain_hs', String(rainHighScore));
+            }
+            const ch = document.getElementById('rain-char');
+            const dir = Math.random() > 0.5 ? 70 : -150;
+            ch.style.transform = `translate(${dir}px, -22px)`;
+            showRainFeedback(t('rainSafe'), 'bg-emerald-400 text-slate-900');
+            updateRainHUD();
+            setTimeout(spawnRainTarget, 450);
+        }
+
+        function triggerLightningStrike() {
+            playTone('shock');
+            rainLives--;
+            updateRainHUD();
+            const bolt = document.getElementById('rain-bolt');
+            bolt.classList.remove('hidden', 'animate-bolt'); void bolt.offsetWidth; bolt.classList.add('animate-bolt');
+            const ch = document.getElementById('rain-char');
+            document.getElementById('char-eyes-normal').classList.add('hidden');
+            document.getElementById('char-eyes-shock').classList.remove('hidden');
+            ch.classList.remove('animate-shock'); void ch.offsetWidth; ch.classList.add('animate-shock');
+            showRainFeedback(t('rainShock'), 'bg-amber-400 text-slate-900');
+
+            setTimeout(() => {
+                bolt.classList.add('hidden');
+                if (rainLives <= 0) stopRainGame(true);
+                else spawnRainTarget();
+            }, 650);
+        }
+
+        function updateRainHUD() {
+            setTxt('#rain-lives', '❤️'.repeat(Math.max(0, rainLives)) + '🖤'.repeat(Math.max(0, 3 - rainLives)));
+            setTxt('#rain-score', rainScore);
+            setTxt('#rain-dodge-count', rainDodgeCount);
+            setTxt('#rain-highscore', rainHighScore);
+        }
+
+        /* =========================================================
+           11. TAB 4: LONG SENTENCE PRACTICE
+        ========================================================= */
+        function toggleSentGuide() {
+            sentShowGuide = !sentShowGuide;
+            const btn = document.getElementById('sent-guide-toggle');
+            btn.textContent = sentShowGuide ? t('guideOn') : t('guideOff');
+            btn.className = sentShowGuide
+                ? 'w-full py-2.5 px-2.5 rounded-xl text-xs font-bold border bg-indigojp-600 text-white border-indigojp-600 shadow-sm'
+                : 'w-full py-2.5 px-2.5 rounded-xl text-xs font-bold border bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-300';
+            renderSentenceCard();
+        }
+        function speakCurrentSentence() { if (sentTarget) speakJP(sentTarget.kana); }
+        function nextSentence() {
+            sentIndex = (sentIndex + 1) % SENTENCE_LIST.length;
+            sentTarget = SENTENCE_LIST[sentIndex];
+            quizBuffer = '';
+            renderSentenceCard(); updateHighlights();
+        }
+        function renderSentenceCard() {
+            if (!sentTarget) return;
+            setTxt('#sent-index-badge', `${sentIndex + 1} / ${SENTENCE_LIST.length}`);
+            setTxt('#sent-meaning', sentTarget.m[currentLang] || sentTarget.m.ko);
+            setTxt('#sent-kanji-display', sentTarget.kanji);
+            setTxt('#sent-kana-display', sentTarget.kana);
+            const rEl = document.getElementById('sent-romaji-display');
+            if (sentShowGuide) {
+                const len = inputMode === 'romaji' ? quizBuffer.length : 0;
+                rEl.innerHTML = `<span class="text-sakura-500">${sentTarget.romaji.slice(0, len)}</span><span class="text-slate-400">${sentTarget.romaji.slice(len)}</span>`;
+            } else {
+                rEl.innerHTML = `<span class="text-xs text-slate-400 font-sans">${t('guideHidden')}</span>`;
+            }
+            const tLen = inputMode === 'romaji' ? sentTarget.romaji.length : sentTarget.kana.length;
+            const pct = tLen === 0 ? 0 : Math.min(100, Math.round((quizBuffer.length / tLen) * 100));
+            setTxt('#sent-progress', `${pct}%`);
+            document.getElementById('sent-progress-bar').style.width = `${pct}%`;
+            setTxt('#sent-done-count', sentDoneCount);
+            const tot = sentCharsTyped + sentErrors;
+            setTxt('#sent-acc', `${tot === 0 ? 100 : Math.round((sentCharsTyped / tot) * 100)}%`);
+            if (sentStartTime) {
+                const mins = (Date.now() - sentStartTime) / 60000;
+                setTxt('#sent-cpm', mins > 0.01 ? Math.round(sentCharsTyped / mins) : 0);
+            }
+            renderBuffers();
+        }
+        function processSentenceRomaji(ch) {
+            if (!sentStartTime) sentStartTime = Date.now();
+            if (ch === sentTarget.romaji[quizBuffer.length]) {
+                quizBuffer += ch; sentCharsTyped++;
+                if (quizBuffer === sentTarget.romaji) sentenceSuccess();
+                else { playTone('tap'); renderSentenceCard(); updateHighlights(); }
+            } else {
+                sentErrors++; playTone('err');
+                const el = document.getElementById('sent-kana-display');
+                el.classList.remove('animate-shake'); void el.offsetWidth; el.classList.add('animate-shake');
+                renderSentenceCard();
+            }
+        }
+        function sentenceSuccess() {
+            sentDoneCount++; playTone('ok');
+            const el = document.getElementById('sent-kana-display');
+            el.classList.remove('animate-pop'); void el.offsetWidth; el.classList.add('animate-pop');
+            setTimeout(nextSentence, 220);
+        }
+
+        /* =========================================================
+           12. INIT
+        ========================================================= */
+        window.onload = function () {
+            refillWordQueue();
+            nextWordFromQueue();
+            pickNextBasic();
+            applyLanguage();
+            updateRainHUD();
+        };
+    </script>
+</body>
+</html>
